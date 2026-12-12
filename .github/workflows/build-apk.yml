@@ -3,6 +3,10 @@ on:
   push:
     branches: [ main ]
   workflow_dispatch:
+
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -33,6 +37,7 @@ jobs:
         run: |
           mkdir -p app/src/main/assets/www
           base64 -d bundle.b64 | tar xz -C app/src/main/assets/www
+          sed -i 's/height: 100dvh;/height: 100vh; height: 100dvh;/' app/src/main/assets/www/style.css
       - name: Build debug APK
         run: gradle assembleDebug --no-daemon --stacktrace
       - name: Upload APK
@@ -40,3 +45,11 @@ jobs:
         with:
           name: match3-apk
           path: app/build/outputs/apk/debug/app-debug.apk
+      - name: Publish APK in Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create v1.0.0 app/build/outputs/apk/debug/app-debug.apk \
+            --title "Три в ряд — первая версия" \
+            --notes "Игра три в ряд для Android: 5 раундов, поля до 8x15, 6 видов плиток, очки 1/5/20, весёлая музыка." --generate-notes || \
+          gh release upload v1.0.0 app/build/outputs/apk/debug/app-debug.apk --clobber
